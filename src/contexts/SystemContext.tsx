@@ -68,9 +68,12 @@ const defaultChrome: ScreenChrome = {
   setMobileActionsEl: noop,
   mobileBackEl: null,
   setMobileBackEl: noop,
+  mobileToolEl: null,
+  setMobileToolEl: noop,
   topButtonCount: 0,
   actionButtonCount: 0,
   backButtonCount: 0,
+  toolButtonCount: 0,
   registerTypedButton: () => () => undefined,
   mobileActionsOpen: false,
   setMobileActionsOpen: noop,
@@ -150,6 +153,8 @@ export function SystemProvider({
   const [actionButtonCount, setActionButtonCount] = useState(0);
   const [backButtonCount, setBackButtonCount] = useState(0);
   const [mobileBackEl, setMobileBackEl] = useState<HTMLElement | null>(null);
+  const [toolButtonCount, setToolButtonCount] = useState(0);
+  const [mobileToolEl, setMobileToolEl] = useState<HTMLElement | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   // A segunda barra de ações fecha ao trocar de rota (padrão "estado anterior"
   // do React, sem efeito). É estado de layout: mora aqui, não na região (§7.1).
@@ -160,7 +165,14 @@ export function SystemProvider({
   }
 
   const registerTypedButton = useCallback((region: TypedButtonRegion) => {
-    const setCount = region === "top" ? setTopButtonCount : region === "back" ? setBackButtonCount : setActionButtonCount;
+    const setCount =
+      region === "top"
+        ? setTopButtonCount
+        : region === "back"
+          ? setBackButtonCount
+          : region === "tool"
+            ? setToolButtonCount
+            : setActionButtonCount;
     setCount((count) => count + 1);
     return () => setCount((count) => count - 1);
   }, []);
@@ -191,9 +203,12 @@ export function SystemProvider({
       setMobileActionsEl,
       mobileBackEl,
       setMobileBackEl,
+      mobileToolEl,
+      setMobileToolEl,
       topButtonCount,
       actionButtonCount,
       backButtonCount,
+      toolButtonCount,
       registerTypedButton,
       // Sem ações montadas a segunda barra nunca fica "aberta" (troca de tela).
       mobileActionsOpen: mobileActionsOpen && actionButtonCount > 0,
@@ -211,9 +226,11 @@ export function SystemProvider({
       registerFooterContent,
       mobileActionsEl,
       mobileBackEl,
+      mobileToolEl,
       topButtonCount,
       actionButtonCount,
       backButtonCount,
+      toolButtonCount,
       registerTypedButton,
       mobileActionsOpen,
     ],

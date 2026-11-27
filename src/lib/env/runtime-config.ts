@@ -4,10 +4,11 @@
  * O build mobile grava `app-config.js` no `out/` (scripts/app-config.mjs), carregado antes do app, e
  * ele entra no pacote assinado da atualização remota: trocar de domínio é publicar um pacote, sem APK
  * novo. Valor ausente ou vazio no arquivo — ou a web, que não o carrega — cai no valor do build.
- * A raiz do chat não passa por aqui: vem do servidor em runtime (src/services/chat.ts).
+ * A raiz do chat não passa por aqui: vem do servidor em runtime (src/services/chat.ts). No app, a raiz
+ * das APIs da aplicação (`/private/*`) vem da rota `/private/api-base` (src/services/api/cliente.ts).
  */
 
-export type RuntimeConfigKey = "acessoApiUrl" | "apiBaseUrl" | "appUpdateUrl";
+export type RuntimeConfigKey = "authApiUrl" | "apiBaseUrl" | "appUpdateUrl";
 
 declare global {
   interface Window {
@@ -18,7 +19,7 @@ declare global {
 // Acesso literal: o Next só embute `process.env.NEXT_PUBLIC_*` escrito assim. O valor de build de
 // `appUpdateUrl` fica no módulo src/app-update (removido do artefato sem a atualização remota).
 const BUILD_CONFIG: Partial<Record<RuntimeConfigKey, string>> = {
-  acessoApiUrl: process.env.NEXT_PUBLIC_ACESSO_API_URL ?? "",
+  authApiUrl: process.env.NEXT_PUBLIC_API_AUTH_URL ?? "",
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? "",
 };
 

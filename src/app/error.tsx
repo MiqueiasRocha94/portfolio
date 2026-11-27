@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { LucideTriangleAlert } from "lucide-react";
 
 import { StatusScreen } from "@/components/status-screen";
@@ -16,8 +16,9 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     console.error("Erro capturado:", error);
   }, [error]);
 
-  // Fora de dev fica a mensagem tratada, sem detalhe técnico.
+  // Na web fica a mensagem tratada, sem detalhe técnico.
   let diagnostics = null as { code: string; origin: string; title: string; description: string } | null;
+  let details: ReactNode = null;
 
   return (
     <StatusScreen
@@ -28,6 +29,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       title={diagnostics?.title ?? dictionary.error.title}
       description={diagnostics?.description || dictionary.error.description}
       digest={error.digest}
+      details={details}
       actions={[
         { label: dictionary.error.back, href: home, variant: "outline" },
         { label: dictionary.error.retry, onClick: () => reset() },

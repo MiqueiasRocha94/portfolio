@@ -9,6 +9,10 @@
     "/portal/docker",
     "/portal/chat",
     "/portal/curriculo",
+    "/portal/arquivos",
+    "/portal/galeria",
+    "/portal/sistema",
+    "/portal/cloudflare",
     "/portal/profile"
   ]
 }

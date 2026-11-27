@@ -27,7 +27,11 @@
     "publicHome": "Home",
     "about": "About",
     "uriel": "Uriel",
-    "resume": "Résumé"
+    "system": "System",
+    "resume": "Résumé",
+    "files": "Files",
+    "gallery": "Gallery",
+    "cloudflare": "Cloudflare"
   },
   "common": {
     "locale": "Locale",

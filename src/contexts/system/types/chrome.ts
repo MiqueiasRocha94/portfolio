@@ -14,9 +14,11 @@
 //   main.end     → webActionsEl   (botões tipados "action" — web, direita do rodapé)
 //   footer.end   → mobileActionsEl(botões tipados "action" — mobile, no Footer)
 //   footer.back  → mobileBackEl   (botão tipado "back" — mobile, célula da navbar)
+//   footer.tool  → mobileToolEl   (botão tipado "tool" — mobile, célula "Ajustes" da navbar;
+//                  no web vai para o `main.start`, junto dos botões "top")
 //
 // Faz parte de "layout e afins" — por isso vive dentro do SystemContext.
-export type TypedButtonRegion = "top" | "actions" | "back";
+export type TypedButtonRegion = "top" | "actions" | "back" | "tool";
 
 export type ScreenChrome = {
   /** Slot `header.start` (mobile): alvo do título/voltar da tela (ScreenLayout). */
@@ -54,12 +56,20 @@ export type ScreenChrome = {
    */
   mobileBackEl: HTMLElement | null;
   setMobileBackEl: (el: HTMLElement | null) => void;
+  /**
+   * Slot `footer.tool` (mobile com navegação): célula da navbar, antes do Menu, que recebe os ajustes da
+   * exibição da tela (`Button type="tool"`, um por tela). Um toque, fora da segunda barra.
+   */
+  mobileToolEl: HTMLElement | null;
+  setMobileToolEl: (el: HTMLElement | null) => void;
   /** Botoes montados com type destructive/special (regiao de topo). */
   topButtonCount: number;
   /** Botoes montados com type action (regiao de acoes). */
   actionButtonCount: number;
   /** Botoes montados com type back (saída da tela). */
   backButtonCount: number;
+  /** Botoes montados com type tool (ajustes da exibição da tela). */
+  toolButtonCount: number;
   /** Registra presenca de um botao tipado; retorna o unregister. */
   registerTypedButton: (region: TypedButtonRegion) => () => void;
   /**

@@ -17,6 +17,8 @@ export const storageKeys = {
   pushDeviceToken: `${storagePrefix}/push_device_token`,
   deviceNotifications: `${storagePrefix}/device_notifications`,
   mobileNavPinsByUser: `${storagePrefix}/mobile_nav_pins`,
+  filesCustomShortcut: `${storagePrefix}/files_custom_shortcut`,
+  filesViewSettings: `${storagePrefix}/files_view_settings`,
 } as const;
 
 export function getStorageItem(key: string) {

@@ -23,7 +23,7 @@ sobrescritas na próxima sincronização. Sugestões são bem-vindas como issue.
 
 ## 1. Requisitos
 
-- Node.js **>= 22** (`.nvmrc`) e npm
+- Node.js **>= 26** (`.nvmrc`) e npm
 
 ## 2. Início rápido
 

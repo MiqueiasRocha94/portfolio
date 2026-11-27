@@ -11,6 +11,8 @@ export type ToastItem = {
   id: number;
   tone: ToastTone;
   message: string;
+  /** Erro real de um aviso de erro: "Mais detalhes" no portal do app (`ErrorMessage`). */
+  error?: unknown;
 };
 
 /** Tempo na tela antes de sumir sozinho. */
@@ -42,13 +44,16 @@ export function dismissToast(id: number) {
   emit();
 }
 
-function show(tone: ToastTone, message: string, durationMs = TOAST_DURATION_MS): number {
+export type ToastOptions = { durationMs?: number; error?: unknown };
+
+function show(tone: ToastTone, message: string, options: number | ToastOptions = {}): number {
+  const { durationMs = TOAST_DURATION_MS, error } = typeof options === "number" ? { durationMs: options } : options;
   const id = nextId++;
   const overflow = items.length + 1 - TOAST_MAX_VISIBLE;
   for (const item of items.slice(0, Math.max(overflow, 0))) {
     dismissToast(item.id);
   }
-  items = [...items, { id, tone, message }];
+  items = [...items, error === undefined ? { id, tone, message } : { id, tone, message, error }];
   timers.set(id, setTimeout(() => dismissToast(id), durationMs));
   emit();
   return id;
@@ -56,7 +61,8 @@ function show(tone: ToastTone, message: string, durationMs = TOAST_DURATION_MS):
 
 export const toast = {
   success: (message: string, durationMs?: number) => show("success", message, durationMs),
-  error: (message: string, durationMs?: number) => show("error", message, durationMs),
+  /** `error` (nas opções) leva o erro real aos detalhes; `message` é o resumo. */
+  error: (message: string, options?: number | ToastOptions) => show("error", message, options),
   info: (message: string, durationMs?: number) => show("info", message, durationMs),
 };
 

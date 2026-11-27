@@ -27,7 +27,11 @@
     "publicHome": "Inicio",
     "about": "Sobre mí",
     "uriel": "Uriel",
-    "resume": "Currículum"
+    "system": "Sistema",
+    "resume": "Currículum",
+    "files": "Archivos",
+    "gallery": "Galería",
+    "cloudflare": "Cloudflare"
   },
   "common": {
     "locale": "Idioma",

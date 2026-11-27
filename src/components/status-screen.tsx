@@ -24,6 +24,8 @@ export type StatusScreenProps = {
   /** Linha de diagnóstico acima do título (ex.: origem do erro no modo desenvolvedor). */
   meta?: string;
   digest?: string;
+  /** Bloco abaixo da descrição (ex.: detalhes técnicos do diagnóstico de erro). */
+  details?: ReactNode;
   actions?: StatusAction[];
   className?: string;
 };
@@ -57,6 +59,7 @@ export function StatusScreen({
   description,
   meta,
   digest,
+  details,
   actions = [],
   className,
 }: StatusScreenProps) {
@@ -76,6 +79,7 @@ export function StatusScreen({
             {description ? <p className="break-words text-sm leading-6 text-text-muted">{description}</p> : null}
             {digest ? <p className="font-mono text-xs text-text-muted">#{digest}</p> : null}
           </div>
+          {details}
           {actions.length > 0 ? (
             <div className="flex flex-wrap items-center justify-center gap-3">
               {actions.map((action) => {

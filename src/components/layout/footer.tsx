@@ -28,14 +28,17 @@ export function Footer({
         setMobileActionsEl,
         actionButtonCount,
         backButtonCount,
+        toolButtonCount,
         mobileActionsOpen,
         setMobileActionsOpen,
     } = chrome;
 
     const hasFooter = placement === "footer";
-    // Com navbar, a saída (type="back") vira célula da navbar — a barra de ações
-    // só conta operações. Sem navbar, a saída também mora na barra de ações.
-    const actionsActive = hasFooter ? actionButtonCount > 0 : actionButtonCount + backButtonCount > 0;
+    // Com navbar, a saída (type="back") e os ajustes (type="tool") viram células da
+    // navbar — a barra de ações só conta operações. Sem navbar, moram na barra de ações.
+    const actionsActive = hasFooter
+        ? actionButtonCount > 0
+        : actionButtonCount + backButtonCount + toolButtonCount > 0;
 
     // Segunda barra de ações: fecha ao trocar de rota (no SystemContext), ao tocar
     // numa ação (os botões chegam por portal: escuta no DOM) e no Esc.

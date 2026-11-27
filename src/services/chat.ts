@@ -16,12 +16,12 @@ export const trimChatUrl = (url: string) => url.trim().replace(/\/+$/, "");
 
 /**
  * Raiz do chat público: `GET /config/chat` (`CHAT_URL` do servidor). Na web, na própria origem; no app, que
- * não tem servidor, na raiz de acesso (`acessoApiUrl`, a origem do site). Sem valor ou com falha, `""`.
+ * não tem servidor, na raiz da autenticação (`authApiUrl`, a origem do site). Sem valor ou com falha, `""`.
  */
 export async function loadPublicChatUrl(): Promise<string> {
   try {
     const response = await apiFetch("/config/chat", {
-      baseUrl: isNativePlatform() ? runtimeUrl("acessoApiUrl") : "",
+      baseUrl: isNativePlatform() ? runtimeUrl("authApiUrl") : "",
       cache: "no-store",
     });
     const config = (await response.json()) as { chatUrl?: unknown };

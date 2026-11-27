@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { LucideCheckCircle2, LucideCircleAlert, LucideInfo, LucideX } from "lucide-react";
 
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { dismissToast, getServerToasts, getToasts, subscribeToasts, type ToastTone } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,11 @@ export function Toaster() {
             className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[var(--radius-xl)] border border-border bg-surface px-4 py-3 text-sm text-text shadow-[var(--shadow-soft)]"
           >
             <Icon aria-hidden="true" className={cn("size-5 shrink-0", toneAccent[item.tone])} />
-            <p className="min-w-0 flex-1">{item.message}</p>
+            {item.tone === "error" ? (
+              <ErrorMessage as="span" tone="inherit" message={item.message} error={item.error} className="min-w-0 flex-1" />
+            ) : (
+              <p className="min-w-0 flex-1">{item.message}</p>
+            )}
             <button
               type="button"
               onClick={() => dismissToast(item.id)}

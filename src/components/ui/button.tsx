@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 
 import { useDevice } from "@/contexts/DeviceContext";
 import { useSystemContext, type TypedButtonRegion } from "@/contexts/SystemContext";
@@ -23,8 +23,12 @@ type ButtonSize = "default" | "sm" | "lg" | "icon";
  *   navbar: celula propria da navbar, a um toque (`Home · Voltar · Acoes · Menu`);
  *   sem navbar (pagina publica) ou sem celula livre: barra de acoes. Web: rodape
  *   do MainContent, a esquerda (acoes a direita).
+ * - `tool`: AJUSTES DA EXIBICAO da tela (lista/grade, ordem, filtros de exibicao), um por
+ *   tela. Mobile com navbar: celula propria antes do Menu (`Home · Voltar · Acoes · Ajustes
+ *   · Menu`), com icone de ajustes e o texto do botao como rotulo; sem celula livre: barra de
+ *   acoes. Web: topo do MainContent, a direita (junto de `special`/`destructive`).
  */
-type ButtonType = "none" | "destructive" | "special" | "action" | "back";
+type ButtonType = "none" | "destructive" | "special" | "action" | "back" | "tool";
 
 const variantClasses: Record<ButtonVariant, string> = {
   default: "bg-primary text-on-primary hover:bg-primary-strong",
@@ -62,6 +66,7 @@ export type ButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "t
 function resolveRegion(type: ButtonType): TypedButtonRegion | null {
   if (type === "action") return "actions";
   if (type === "back") return "back";
+  if (type === "tool") return "tool";
   if (type === "destructive" || type === "special") return "top";
   return null;
 }
@@ -81,8 +86,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   ref,
 ) {
   const { view } = useDevice();
-  const { headerRightEl, mobileActionsEl, mobileBackEl, webTopRightEl, webActionsEl, webBackEl, registerTypedButton } =
-    useSystemContext().chrome;
+  const {
+    headerRightEl,
+    mobileActionsEl,
+    mobileBackEl,
+    mobileToolEl,
+    webTopRightEl,
+    webActionsEl,
+    webBackEl,
+    registerTypedButton,
+  } = useSystemContext().chrome;
 
   const region = resolveRegion(type);
 
@@ -98,8 +111,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         ? headerRightEl
         : region === "back"
           ? (mobileBackEl ?? mobileActionsEl)
-          : mobileActionsEl
-      : region === "top"
+          : region === "tool"
+            ? (mobileToolEl ?? mobileActionsEl)
+            : mobileActionsEl
+      : region === "top" || region === "tool"
         ? webTopRightEl
         : region === "back"
           ? webBackEl
@@ -107,7 +122,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
 
   // Saída na navbar: desenhada como CÉLULA de navegação (ícone + rótulo), não
   // como botão de ação — é navegação.
-  if (region === "back" && target != null && target === mobileBackEl) {
+  if ((region === "back" || region === "tool") && target != null && (target === mobileBackEl || target === mobileToolEl)) {
+    const Icon = region === "back" ? ArrowLeft : SlidersHorizontal;
     return createPortal(
       <button
         ref={ref}
@@ -117,7 +133,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-xs font-medium text-[color:var(--color-left-sidebar-foreground)] transition hover:bg-[color:color-mix(in_srgb,var(--color-left-sidebar-foreground)_12%,transparent)] disabled:cursor-not-allowed disabled:opacity-60"
         {...props}
       >
-        <ArrowLeft aria-hidden="true" className="size-5" />
+        <Icon aria-hidden="true" className="size-5" />
         <span className="max-w-full truncate">{children}</span>
       </button>,
       target,

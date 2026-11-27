@@ -1,8 +1,9 @@
 import { usaCookieDeRenovacao } from "@/lib/auth/canal";
 import { criarProvaDpop, tokenVinculado } from "@/lib/auth/dpop";
-import { clearSession, getSession, saveSession, sessaoRenovavel, type AuthSession } from "@/lib/auth/session";
+import { clearSession, getSession, saveSession, sessaoRenovavel, subscribeSession, type AuthSession } from "@/lib/auth/session";
 import { runtimeUrl } from "@/lib/env/runtime-config";
 import { apiFetch, HttpError } from "@/lib/http";
+import { isNativePlatform } from "@/lib/platform/capacitor";
 import type { SessaoAcesso } from "@/types/acesso";
 
 /**
@@ -19,17 +20,71 @@ import type { SessaoAcesso } from "@/types/acesso";
  */
 
 /**
- * Raiz da API autenticada — SEPARADA da API do portal de proposito: o auth pode
- * estar num dominio diferente e ir para a API real enquanto o portal segue no mock
- * (`NEXT_PUBLIC_API_BASE_URL` vazio). Sem fallback: vazia = dev-backend. Lida em runtime
- * (`runtimeUrl`): o pacote da atualização remota pode trocá-la.
+ * Raiz da autenticação (`NEXT_PUBLIC_API_AUTH_URL`, docs/comunicacao-api.md → "Raízes de API").
+ * Sem fallback: vazia = dev-backend. Lida em runtime (`runtimeUrl`): o pacote da atualização
+ * remota pode trocá-la.
  */
-export const acessoApiUrl = () => runtimeUrl("acessoApiUrl");
+export const authApiUrl = () => runtimeUrl("authApiUrl");
+
+/** Rota que entrega ao app a raiz das APIs da aplicação (chave `API_BASE_URL` do D1). */
+export const API_BASE_ROUTE = "/private/api-base";
+
+/** Rotas da tela Cloudflare: servidas pelo Worker que guarda o token, na raiz da autenticação. */
+const CLOUDFLARE_ROUTES = "/private/cloudflare/";
+
+/** Rotas que ficam na raiz da autenticação mesmo sendo `/private/*`; as dos módulos usam `raizAutenticacao`. */
+const naRaizDaAutenticacao = (caminho: string) =>
+  caminho === API_BASE_ROUTE || caminho.startsWith(CLOUDFLARE_ROUTES);
+
+/** Raiz das APIs da aplicação no app, buscada uma vez por sessão; o logout a descarta. */
+let apiBaseNativa: Promise<string> | null = null;
+
+subscribeSession((sessao) => {
+  if (!sessao) apiBaseNativa = null;
+});
+
+async function buscarApiBase(token: string): Promise<string> {
+  try {
+    const response = await chamarApi(API_BASE_ROUTE, { token });
+    // Servidor sem a rota que responde a página do site (200 HTML) em vez de 404: mesmo caso do 404.
+    if (!response.headers.get("Content-Type")?.includes("application/json")) return "";
+    const { apiBaseUrl } = (await response.json()) as { apiBaseUrl?: unknown };
+    return typeof apiBaseUrl === "string" ? apiBaseUrl.trim().replace(/\/+$/, "") : "";
+  } catch (erro) {
+    // Servidor sem a rota (versão anterior): vale a raiz da autenticação.
+    if (erro instanceof HttpError && erro.status === 404) return "";
+    throw erro;
+  }
+}
+
+/**
+ * Raiz de cada chamada (docs/comunicacao-api.md → "Raízes de API"): `/auth/*`, a própria
+ * `/private/api-base`, `/private/cloudflare/*` e as chamadas com `raizAutenticacao` (rotas do Worker, como os hosts
+ * Docker) na raiz da autenticação; as demais `/private/*` na raiz das APIs da aplicação — no app, a de
+ * `/private/api-base`; na web, `NEXT_PUBLIC_API_BASE_URL` do build. Raiz da aplicação vazia → a da autenticação.
+ */
+async function raizDe(caminho: string, token?: string, raizAutenticacao = false): Promise<string> {
+  const auth = authApiUrl();
+  if (raizAutenticacao || !caminho.startsWith("/private/") || naRaizDaAutenticacao(caminho)) return auth;
+  if (!isNativePlatform()) return runtimeUrl("apiBaseUrl") || auth;
+  if (!token) return auth;
+  if (!apiBaseNativa) {
+    const busca = buscarApiBase(token);
+    apiBaseNativa = busca;
+    // Falha não fica guardada: a próxima chamada tenta de novo.
+    busca.catch(() => {
+      if (apiBaseNativa === busca) apiBaseNativa = null;
+    });
+  }
+  return (await apiBaseNativa) || auth;
+}
 
 type OpcoesApi = RequestInit & {
   token?: string;
   /** `false` nas chamadas que nao podem disparar renovacao (refresh, logout). */
   renovar?: boolean;
+  /** Rota `/private/*` servida pelo Worker, na raiz da autenticação (ex.: hosts Docker). */
+  raizAutenticacao?: boolean;
 };
 
 let nonceDpop: string | undefined;
@@ -47,13 +102,19 @@ function pediuNonce(erro: HttpError): boolean {
     && Boolean(erro.headers?.get("WWW-Authenticate")?.includes("use_dpop_nonce"));
 }
 
-async function enviar(caminho: string, init: RequestInit, token?: string, repetiuNonce = false): Promise<Response> {
+async function enviar(
+  caminho: string,
+  init: RequestInit,
+  token?: string,
+  raizAutenticacao = false,
+  repetiuNonce = false,
+): Promise<Response> {
   const headers = new Headers(init.headers);
   if (token) {
     headers.set("Authorization", `${tokenVinculado(token) ? "DPoP" : "Bearer"} ${token}`);
   }
   const metodo = init.method ?? "GET";
-  let raiz = acessoApiUrl();
+  let raiz = await raizDe(caminho, token, raizAutenticacao);
   headers.set("DPoP", await criarProvaDpop(metodo, `${raiz}${caminho}`, { token, nonce: nonceDpop }));
   const credentials = usaCookieDeRenovacao() && caminho.startsWith("/auth/") ? "include" : init.credentials;
 
@@ -65,7 +126,7 @@ async function enviar(caminho: string, init: RequestInit, token?: string, repeti
     if (erro instanceof HttpError) {
       guardarNonce(erro.headers);
       if (!repetiuNonce && pediuNonce(erro)) {
-        return enviar(caminho, init, token, true);
+        return enviar(caminho, init, token, raizAutenticacao, true);
       }
     }
     throw erro;
@@ -123,9 +184,9 @@ function encerrarSeSessaoRecusada(erro: unknown, token: string) {
  * encerra a sessao (logout automatico).
  */
 export async function chamarApi(caminho: string, opcoes: OpcoesApi = {}): Promise<Response> {
-  const { token, renovar = true, ...init } = opcoes;
+  const { token, renovar = true, raizAutenticacao = false, ...init } = opcoes;
   try {
-    return await enviar(caminho, init, token);
+    return await enviar(caminho, init, token, raizAutenticacao);
   } catch (erro) {
     if (!renovar || !token || !(erro instanceof HttpError) || erro.status !== 401) {
       throw erro;
@@ -142,7 +203,7 @@ export async function chamarApi(caminho: string, opcoes: OpcoesApi = {}): Promis
       throw erro;
     }
     try {
-      return await enviar(caminho, init, vigente.accessToken);
+      return await enviar(caminho, init, vigente.accessToken, raizAutenticacao);
     } catch (repetido) {
       encerrarSeSessaoRecusada(repetido, vigente.accessToken);
       throw repetido;

@@ -1,12 +1,13 @@
-import { acessoApiUrl, chamarApi } from "@/services/api/cliente";
+import { authApiUrl, chamarApi } from "@/services/api/cliente";
 import type { ArquivoBaixado } from "@/types/api";
 
 /**
  * Helpers dos services de RECURSO da API (`/private/*`) — ex.: as entidades de
  * `services/entidades`. Todos seguem o mesmo padrao:
  *
- * - `usaApi()`: com `NEXT_PUBLIC_ACESSO_API_URL` fala com a API; sem ela o service
- *   usa o dev-backend, com o MESMO contrato;
+ * - `usaApi()`: com `NEXT_PUBLIC_API_AUTH_URL` fala com a API (a raiz de cada
+ *   chamada é escolhida em `chamarApi`); sem ela o service usa o dev-backend, com o
+ *   MESMO contrato;
  * - filtros em query string (`comQuery`), so os preenchidos; a prova DPoP usa a
  *   URL sem query (feito em `chamarApi`);
  * - erros chegam como `HttpError` com a `message` da API — a decisao (401 →
@@ -14,7 +15,7 @@ import type { ArquivoBaixado } from "@/types/api";
  * - arquivos (PDF/CSV) gerados no BACKEND: o front so baixa o corpo e o nome do
  *   `Content-Disposition` (`baixarArquivo`); salvar/compartilhar e da tela.
  */
-export const usaApi = () => Boolean(acessoApiUrl());
+export const usaApi = () => Boolean(authApiUrl());
 
 /**
  * GETs em andamento, por token + caminho. Uma chamada igual enquanto a primeira

@@ -38,7 +38,7 @@ export function ResumeDownloadButton({ label, errorLabel, className }: { label: 
       await downloadResumePdf(resume, "public", "");
     } catch (error) {
       console.error("[resume] falha ao gerar o PDF:", error);
-      toast.error(errorLabel);
+      toast.error(errorLabel, { error });
     } finally {
       setGenerating(false);
     }

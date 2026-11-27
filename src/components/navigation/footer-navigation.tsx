@@ -166,8 +166,15 @@ export function FooterNavigation({
   }, [isPhone]);
 
   // Ações da tela (contagem + segunda barra) vêm do chrome do SystemContext.
-  const { actionButtonCount, backButtonCount, mobileActionsOpen, setMobileActionsOpen, setMobileBackEl } =
-    useSystemContext().chrome;
+  const {
+    actionButtonCount,
+    backButtonCount,
+    toolButtonCount,
+    mobileActionsOpen,
+    setMobileActionsOpen,
+    setMobileBackEl,
+    setMobileToolEl,
+  } = useSystemContext().chrome;
 
   // Páginas fixadas pelo usuário nos slots dinâmicos (preferência local por login).
   const { session } = useAuth();
@@ -331,16 +338,19 @@ export function FooterNavigation({
 
   const menuActive = (menuOpenFull && menuFocusHref === null) || pathname.startsWith(MOBILE_PINNED_HREF);
 
-  // Tela com saída (type="back") e/ou ações (type="action") → modo CONTEXTUAL:
-  // `Home · Voltar · Ações · Menu`. Voltar é navegação (um toque, célula própria);
-  // Ações abre a SEGUNDA BARRA só com operações (dois toques: seguro e sem
-  // misturar destino com comando). Os dinâmicos/pins saem enquanto durar o modo.
+  // Tela com saída (type="back"), ações (type="action") e/ou ajustes (type="tool")
+  // → modo CONTEXTUAL: `Home · Voltar · Ações · Ajustes · Menu`. Voltar é navegação
+  // (um toque, célula própria); Ações abre a SEGUNDA BARRA só com operações (dois
+  // toques: seguro e sem misturar destino com comando); Ajustes é a exibição da
+  // tela (um toque). Os dinâmicos/pins saem enquanto durar o modo.
   // Pouco espaço (fonte grande): Menu e Ações nunca caem; cai primeiro o Home,
-  // depois o Voltar (que segue no header e, sem célula, vai para a 2ª barra).
+  // depois o Voltar e por fim os Ajustes (sem célula, os dois vão para a 2ª barra).
   const hasActions = actionButtonCount > 0;
-  const contextMode = hasActions || backButtonCount > 0;
+  const contextMode = hasActions || backButtonCount > 0 || toolButtonCount > 0;
   const homeItem = items.find((item) => item.href !== MOBILE_PINNED_HREF && !item.children?.length) ?? null;
   let livres = maxCells - 1 - (hasActions ? 1 : 0);
+  const showTool = contextMode && toolButtonCount > 0 && livres > 0;
+  if (showTool) livres -= 1;
   const showBack = contextMode && backButtonCount > 0 && livres > 0;
   if (showBack) livres -= 1;
   const showHome = contextMode && homeItem != null && livres > 0;
@@ -348,7 +358,7 @@ export function FooterNavigation({
   // Menu sempre presente, exceto sem sessão com todos os itens na barra.
   const showMenu = contextMode || !guestFitsAll;
   const barColumns = contextMode
-    ? 1 + (hasActions ? 1 : 0) + (showBack ? 1 : 0) + (showHome ? 1 : 0)
+    ? 1 + (hasActions ? 1 : 0) + (showBack ? 1 : 0) + (showHome ? 1 : 0) + (showTool ? 1 : 0)
     : fixedLeft.length + (showMenu ? 1 : 0);
 
   return (
@@ -394,6 +404,9 @@ export function FooterNavigation({
                 <span className="max-w-full truncate">{dictionary.nav.actions}</span>
               </button>
               ) : null}
+
+              {/* Célula de ajustes da exibição: o Button type="tool" da tela chega por portal. */}
+              {showTool ? <div ref={setMobileToolEl} className="contents" /> : null}
             </>
           ) : (
             fixedLeft.map(fixedCell)

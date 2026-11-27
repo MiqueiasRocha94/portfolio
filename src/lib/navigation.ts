@@ -35,8 +35,11 @@ export type NavLabelKey =
   | "apache"
   | "approvals"
   | "chat"
+  | "cloudflare"
   | "docker"
   | "documentation"
+  | "files"
+  | "gallery"
   | "home"
   | "login"
   | "operations"
@@ -46,6 +49,7 @@ export type NavLabelKey =
   | "reports"
   | "resume"
   | "router"
+  | "system"
   | "uriel";
 export type NavIconKey =
   | "analytics"
@@ -80,7 +84,10 @@ export type NavIconKey =
   | "chat"
   | "server"
   | "router"
-  | "resume";
+  | "resume"
+  | "files"
+  | "gallery"
+  | "cloud";
 
 /** Serviço externo de que um item depende: sem ele configurado, o item sai do menu. */
 export type NavService = "chat";
@@ -164,16 +171,19 @@ export function getAppNavigationItems(
   }
 
   // Módulos do portal privado (docs/specs/portal-privado.md); só o dono (ADMIN).
-  return filterNavigation([
+  const portalItems: NavigationItem[] = [
     // Barra principal (itens marcados como primary).
     { href: "/portal/home", icon: "home", labelKey: "portal", primary: true },
     { href: "/portal/docker", icon: "docker", labelKey: "docker", primary: true, requiredRoles: ["ADMIN"] },
     { href: "/portal/chat", icon: "chat", labelKey: "chat", primary: true, requiredRoles: ["ADMIN"], service: "chat" },
     { href: "/portal/profile", icon: "profile", labelKey: "profile", mobileOnly: true, primary: true },
     { href: "/portal/curriculo", icon: "resume", labelKey: "resume", requiredRoles: ["ADMIN"] },
+    { href: "/portal/arquivos", icon: "files", labelKey: "files", requiredRoles: ["ADMIN"] },
+    { href: "/portal/galeria", icon: "gallery", labelKey: "gallery", requiredRoles: ["ADMIN"] },
     { href: "/portal/apache", icon: "server", labelKey: "apache", requiredRoles: ["ADMIN"] },
     { href: "/portal/roteador", icon: "router", labelKey: "router", requiredRoles: ["ADMIN"] },
-  ], user, services);
+  ];
+  return filterNavigation(portalItems, user, services);
 }
 
 export function getDesktopNavigationItems(items: NavigationItem[]) {
