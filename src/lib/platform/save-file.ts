@@ -1,3 +1,4 @@
+import { withSystemUi } from "@/lib/platform/app-lifecycle";
 import { isDesktopViewport, isNativePlatform } from "@/lib/platform/capacitor";
 
 /** Blob → base64 puro (sem o prefixo `data:...;base64,`), para o Filesystem. */
@@ -65,7 +66,7 @@ export async function saveFile(blob: Blob, nome: string): Promise<void> {
     directory: Directory.Cache,
   });
   try {
-    await Share.share({ title: nome, files: [uri] });
+    await withSystemUi(() => Share.share({ title: nome, files: [uri] }));
   } catch (erro) {
     if (!foiCancelado(erro)) throw erro;
   }

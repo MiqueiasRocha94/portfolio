@@ -1,3 +1,4 @@
+import { withSystemUi } from "@/lib/platform/app-lifecycle";
 import { isNativePlatform } from "@/lib/platform/capacitor";
 
 export async function isBiometricAuthAvailable() {
@@ -23,11 +24,13 @@ export async function requestBiometricAuth(reason: string): Promise<BiometricAut
   // `authenticate()` resolve sem valor no sucesso e lança `BiometryError` na falha
   // ou no cancelamento — o resultado é a promessa resolver, não o retorno.
   try {
-    await BiometricAuth.authenticate({
-      reason,
-      cancelTitle: "Cancelar",
-      allowDeviceCredential: true,
-    });
+    await withSystemUi(() =>
+      BiometricAuth.authenticate({
+        reason,
+        cancelTitle: "Cancelar",
+        allowDeviceCredential: true,
+      }),
+    );
     return { authenticated: true };
   } catch {
     return { authenticated: false };
